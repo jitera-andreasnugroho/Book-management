@@ -7,8 +7,8 @@ let books: { id: string; [key: string]: any }[] = []; // Replace with proper DB/
 
 export default function handler(req: NextApiRequest, res: NextApiResponse) {
   // Validate HTTP method
-  if (req.method !== 'DELETE') {
-    res.setHeader('Allow', ['DELETE']);
+  if (req.method !== 'DELETE' && req.method !== 'PATCH') {
+    res.setHeader('Allow', ['DELETE', 'PATCH']);
     return res.status(405).json({ message: 'Method Not Allowed' });
   }
 
@@ -18,7 +18,32 @@ export default function handler(req: NextApiRequest, res: NextApiResponse) {
     return res.status(400).json({ message: 'Invalid or missing book ID.' });
   }
 
-  // Remove book from store (replace with actual DB operation)
+  // PATCH /api/books/:id - partial update
+  if (req.method === 'PATCH') {
+    const index = books.findIndex((book) => book.id === id);
+
+    if (index === -1) {
+      return res.status(404).json({ message: 'Book not found.' });
+    }
+
+    const body = req.body;
+    if (!body || typeof body !== 'object') {
+      return res.status(400).json({ message: 'Invalid request body.' });
+    }
+
+    // Prevent id mutation
+    const { id: _ignoredId, ...patch } = body as Record<string, any>;
+
+    books[index] = {
+      ...books[index],
+      ...patch,
+      id,
+    };
+
+    return res.status(200).json(books[index]);
+  }
+
+  // DELETE /api/books/:id - delete
   const index = books.findIndex((book) => book.id === id);
 
   if (index === -1) {
